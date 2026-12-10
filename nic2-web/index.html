@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOOBS IN COMBAT-2</title>
+<meta name="description" content="NOOBS IN COMBAT-2 (NIC-2): turn-based 3D tactics. Windows & Android.">
+<meta name="theme-color" content="#0b1220">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+
+<header class="top glass">
+  <a class="brand" href="#top">NIC-2</a>
+  <nav>
+    <a href="#game" data-i18n="nav_game"></a>
+    <a href="#story" data-i18n="nav_story"></a>
+    <a href="#preview" data-i18n="nav_preview"></a>
+    <a href="#download" data-i18n="nav_download"></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="vi">VI</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="badge glass" id="ver"></p>
+    <h1>NOOBS IN<br>COMBAT-2</h1>
+    <p class="lead" data-i18n="hero_lead"></p>
+    <div class="cta">
+      <a class="btn primary" href="#download" data-i18n="hero_cta"></a>
+      <a class="btn" href="#story" data-i18n="hero_story"></a>
+    </div>
+    <p class="plat" data-i18n="hero_plat"></p>
+  </section>
+
+  <section id="game" class="sec">
+    <h2 data-i18n="game_title"></h2>
+    <div class="grid">
+      <article class="glass card"><h3 data-i18n="f1_t"></h3><p data-i18n="f1_d"></p></article>
+      <article class="glass card"><h3 data-i18n="f2_t"></h3><p data-i18n="f2_d"></p></article>
+      <article class="glass card"><h3 data-i18n="f3_t"></h3><p data-i18n="f3_d"></p></article>
+      <article class="glass card"><h3 data-i18n="f4_t"></h3><p data-i18n="f4_d"></p></article>
+    </div>
+    <h3 class="sub" data-i18n="units_title"></h3>
+    <ul class="chips">
+      <li class="glass">Noob Rifleman</li><li class="glass">Noob Sniper</li><li class="glass">Noob Medic</li>
+      <li class="glass">Noob Scout</li><li class="glass">Noob Anti-Tank</li><li class="glass">NTD</li>
+    </ul>
+    <h3 class="sub" data-i18n="modes_title"></h3>
+    <ul class="chips">
+      <li class="glass">Story</li><li class="glass">Challenge</li><li class="glass">Actual War</li>
+    </ul>
+  </section>
+
+  <section id="story" class="sec">
+    <h2 data-i18n="story_title"></h2>
+    <p class="note" data-i18n="story_note"></p>
+    <div class="chapters">
+      <article class="glass chap"><h3 data-i18n="c1_t"></h3><p data-i18n="c1_d"></p></article>
+      <article class="glass chap"><h3 data-i18n="c2_t"></h3><p data-i18n="c2_d"></p></article>
+      <article class="glass chap locked"><h3 data-i18n="c3_t"></h3><p>???</p></article>
+      <article class="glass chap locked"><h3 data-i18n="c4_t"></h3><p>???</p></article>
+    </div>
+  </section>
+
+  <section id="preview" class="sec">
+    <h2 data-i18n="prev_title"></h2>
+    <div class="grid three">
+      <div class="glass shot"><span data-i18n="prev_soon"></span></div>
+      <div class="glass shot"><span data-i18n="prev_soon"></span></div>
+      <div class="glass shot"><span data-i18n="prev_soon"></span></div>
+    </div>
+  </section>
+
+  <section id="download" class="sec">
+    <h2 data-i18n="dl_title"></h2>
+    <p class="note" id="devnote" hidden data-i18n="dl_unsupported"></p>
+    <div class="grid two">
+      <article class="glass card dl" id="card-windows">
+        <h3>Windows</h3>
+        <p data-i18n="dl_win_d"></p>
+        <a class="btn primary" id="btn-windows" href="#download" aria-disabled="true"></a>
+      </article>
+      <article class="glass card dl" id="card-android">
+        <h3>Android</h3>
+        <p data-i18n="dl_and_d"></p>
+        <a class="btn primary" id="btn-android" href="#download" aria-disabled="true"></a>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot"><p data-i18n="foot"></p></footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
