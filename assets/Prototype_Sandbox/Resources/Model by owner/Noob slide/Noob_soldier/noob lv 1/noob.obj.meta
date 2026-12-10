@@ -1,0 +1,153 @@
+fileFormatVersion: 2
+guid: 4496260a4993a564796a40f163dae25c
+ModelImporter:
+  serializedVersion: 23
+  fileIDToRecycleName:
+    100000: Handle1Mtl_Obj
+    100002: //RootNode
+    100004: Noob1Mtl_Obj
+    100006: Noob4Mtl_Obj
+    100008: Noob6Mtl_Obj
+    100010: Nooblv11
+    100012: Nooblv12
+    100014: Nooblv13
+    100016: Nooblv14
+    100018: Nooblv15
+    100020: Nooblv16
+    400000: Handle1Mtl_Obj
+    400002: //RootNode
+    400004: Noob1Mtl_Obj
+    400006: Noob4Mtl_Obj
+    400008: Noob6Mtl_Obj
+    400010: Nooblv11
+    400012: Nooblv12
+    400014: Nooblv13
+    400016: Nooblv14
+    400018: Nooblv15
+    400020: Nooblv16
+    2100000: Handle1Mtl_ObjMat
+    2100002: Noob1Mtl_ObjMat
+    2100004: Noob4Mtl_ObjMat
+    2100006: Noob6Mtl_ObjMat
+    2100008: Nooblv11Mat
+    2100010: Nooblv12Mat
+    2100012: Nooblv13Mat
+    2100014: Nooblv14Mat
+    2100016: Nooblv15Mat
+    2100018: Nooblv16Mat
+    2300000: Handle1Mtl_Obj
+    2300002: Noob1Mtl_Obj
+    2300004: Noob4Mtl_Obj
+    2300006: Noob6Mtl_Obj
+    2300008: Nooblv11
+    2300010: Nooblv12
+    2300012: Nooblv13
+    2300014: Nooblv14
+    2300016: Nooblv15
+    2300018: Nooblv16
+    3300000: Handle1Mtl_Obj
+    3300002: Noob1Mtl_Obj
+    3300004: Noob4Mtl_Obj
+    3300006: Noob6Mtl_Obj
+    3300008: Nooblv11
+    3300010: Nooblv12
+    3300012: Nooblv13
+    3300014: Nooblv14
+    3300016: Nooblv15
+    3300018: Nooblv16
+    4300000: Handle1Mtl_Obj
+    4300002: Noob1Mtl_Obj
+    4300004: Noob4Mtl_Obj
+    4300006: Noob6Mtl_Obj
+    4300008: Nooblv11
+    4300010: Nooblv12
+    4300012: Nooblv13
+    4300014: Nooblv14
+    4300016: Nooblv15
+    4300018: Nooblv16
+  externalObjects: {}
+  materials:
+    importMaterials: 1
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    motionNodeName: 
+    rigImportErrors: 
+    rigImportWarnings: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 1
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    optimizeMeshForGPU: 1
+    keepQuads: 0
+    weldVertices: 1
+    preserveHierarchy: 0
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    previousCalculatedGlobalScale: 1
+    hasPreviousCalculatedGlobalScale: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  importAnimation: 1
+  copyAvatar: 0
+  humanDescription:
+    serializedVersion: 2
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  animationType: 0
+  humanoidOversampling: 1
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

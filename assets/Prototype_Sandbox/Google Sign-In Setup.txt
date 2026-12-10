@@ -1,0 +1,16 @@
+Google Sign-In setup for this Unity 2018.4 project
+
+The Player Profile menu and local guest profile work without third-party packages. The Google button calls the Firebase Google credential flow only when both scripting symbols FIREBASE_AUTH and GOOGLE_SIGNIN are defined.
+
+This project uses Unity 2018.4. The current Firebase Unity SDK no longer supports this editor; Firebase SDK v10 raised the minimum editor to Unity 2019 and current releases require a newer editor. Use an archived Firebase Unity SDK release that explicitly supports Unity 2018.4 (v9.x), and an Android/iOS Google Sign-In Unity plugin compatible with that SDK. The older Google Sign-In plugin supports Android and iOS, not Windows Standalone.
+
+Setup for Android/iOS:
+1. Register the app in Firebase and enable Google under Authentication > Sign-in providers.
+2. Set a real Android package identifier in Player Settings and register it in Firebase. Add the signing certificate SHA-1 fingerprint.
+3. Import matching Firebase App/Auth packages and the compatible Google Sign-In plugin. Keep all Firebase packages on one SDK version and resolve Android dependencies.
+4. Add Firebase's google-services.json under Assets for Android; use GoogleService-Info.plist for iOS.
+5. Create Assets/Resources/GoogleWebClientId.txt containing the public Web client ID from Firebase.
+6. Add FIREBASE_AUTH;GOOGLE_SIGNIN to Player Settings > Other Settings > Scripting Define Symbols for the target platform.
+7. Build and test on a device. Google authentication is not supported by this plugin in the project's Windows Standalone build.
+
+Do not place OAuth client secrets, service-account keys, or private credentials in a Unity client. The Web Client ID is a public identifier.
