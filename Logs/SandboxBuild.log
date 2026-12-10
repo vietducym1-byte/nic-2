@@ -1,0 +1,49 @@
+Initiating legacy licensing module
+
+LICENSE SYSTEM [2026126 20:54:6] Next license update check is after 2026-12-07T13:26:47
+
+Built from '2018.4/staging' branch; Version is '2018.4.20f1 (008688490035) revision 34440'; Using compiler version '191326128'
+OS: 'Windows 10  (10.0.0) 64bit' Language: 'en' Physical Memory: 8119 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1, IsPro: 0
+[Package Manager] Server::Start -- Port 64196 was selected
+
+ COMMAND LINE ARGUMENTS:
+D:\Unity\Editor\Unity.exe
+-batchmode
+-quit
+-projectPath
+D:\NIC-2
+-executeMethod
+NIC2.Prototype.Editor.SandboxSceneBuilder.BuildWindowsSandbox
+-logFile
+D:\NIC-2\Logs\SandboxBuild.log
+Successfully changed project path to: D:\NIC-2
+D:/NIC-2
+Using Asset Import Pipeline V1.
+It looks like another Unity instance is running with this project open.
+
+Multiple Unity instances cannot open the same project.
+
+Project: D:/NIC-2
+ 
+(Filename: C:\buildslave\unity\build\Editor/Src/Application/Application.cpp Line: 387)
+
+Fatal Error! It looks like another Unity instance is running with this project open.
+
+Multiple Unity instances cannot open the same project.
+
+Project: D:/NIC-2
+
+ 
+(Filename: C:\buildslave\unity\build\Runtime/Utilities/Argv.cpp Line: 360)
+
+
+Aborting batchmode due to failure:
+Fatal Error! It looks like another Unity instance is running with this project open.
+
+Multiple Unity instances cannot open the same project.
+
+Project: D:/NIC-2
+
+
+Exiting without the bug reporter. Application will terminate with return code 1
