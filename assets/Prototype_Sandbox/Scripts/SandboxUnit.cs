@@ -26,12 +26,31 @@ namespace NIC2.Prototype
         public int VisionRange { get; private set; }
         public bool HasAmbushPassive { get; private set; }
         public bool HasRadar { get; private set; }
+        public int RadarLevel { get; private set; }
         public bool IsArtillery { get; private set; }
+        public bool IsVehicle { get; private set; }
+        public bool IsAircraft { get; private set; }
+        public bool CanAttackAir { get; private set; }
         public bool HasAttackedThisTurn { get; private set; }
+
+        public bool CanAttackTarget(SandboxUnit target)
+        {
+            if (target == null) return false;
+            if (target.IsAircraft) return CanAttackAir || IsAircraft;
+            return true;
+        }
         public SandboxTile CurrentTile { get; private set; }
         public bool IsMoving { get; private set; }
         public bool IsDead { get; private set; }
         public System.Func<SandboxUnit, bool> OnTileEntered;
+
+        // New NIC mechanics
+        public int Ammo { get; private set; }
+        public int MaxAmmo { get; private set; }
+        public int Fuel { get; private set; }
+        public int Armor { get; private set; }
+        public int AP { get; private set; }
+        public int Suppression { get; private set; }
 
         public bool IsWoundedOrPressured
         {
@@ -60,12 +79,22 @@ namespace NIC2.Prototype
         private List<SandboxUnit> _squad;
         private int _baseCombatAbility;
 
+        public static SandboxUnitDefinition[] LoadNoobUnitDefinitions()
+        {
+            SandboxUnitDefinition[] defs = Resources.LoadAll<SandboxUnitDefinition>("Units/Noob");
+            if (defs == null || defs.Length == 0)
+            {
+                Debug.LogError("[NIC-2] Không tìm thấy Unit nào trong Resources/Units/Noob!");
+            }
+            return defs;
+        }
+
         public void Initialize(SandboxTile startTile, bool isEnemy = false)
         {
             Initialize(startTile, isEnemy ? SandboxSoldierProfile.GuestAi : SandboxSoldierProfile.AllRounder, isEnemy);
         }
 
-        public void Initialize(SandboxTile startTile, SandboxSoldierProfile profile, bool isEnemy = false)
+        public void Initialize(SandboxTile startTile, SandboxSoldierProfile profile, bool isEnemy = false, string modelResourcePath = null, bool isVehicle = false)
         {
             if (profile == null) throw new ArgumentNullException("profile");
             IsEnemy = isEnemy;
@@ -86,8 +115,20 @@ namespace NIC2.Prototype
             VisionRange = profile.VisionRange;
             HasAmbushPassive = profile.HasAmbushPassive;
             HasRadar = profile.HasRadar;
+            RadarLevel = profile.HasRadar ? (profile.VisionRange >= 6 ? 2 : 1) : 0;
             IsArtillery = profile.IsArtillery;
+            IsVehicle = profile.IsVehicle;
+            IsAircraft = profile.IsAircraft;
+            CanAttackAir = profile.CanAttackAir;
             HasAttackedThisTurn = false;
+
+            // New NIC mechanics
+            Ammo = profile.Ammo;
+            MaxAmmo = profile.MaxAmmo;
+            Fuel = profile.Fuel;
+            Armor = profile.Armor;
+            AP = profile.AP;
+            Suppression = profile.Suppression;
 
             if (isEnemy)
             {
@@ -102,7 +143,18 @@ namespace NIC2.Prototype
                 _normalHeadColor = new Color(0.88f, 0.68f, 0.34f);
             }
 
-            if (!isEnemy && TryBuildCustomNoobModel())
+            if (!isEnemy && !string.IsNullOrEmpty(modelResourcePath) && TryBuildResourceModel(modelResourcePath, isVehicle ? 1.1f : 1.55f))
+            {
+            }
+            if (IsAircraft)
+            {
+                BuildLowPolyAircraftModel();
+            }
+            else if (IsVehicle && TryBuildVehicleModel("Model by owner/Noob slide/vehicle slide/thank"))
+            {
+                // Loaded vehicle model from Resources/Model by owner/Noob slide/vehicle slide/thank.obj
+            }
+            else if (!isEnemy && TryBuildCustomNoobModel())
             {
                 // Loaded from Resources/Model by owner/Noob slide/Noob_soldier/noob lv 1/noob
             }
@@ -148,9 +200,28 @@ namespace NIC2.Prototype
             }
         }
 
+        public string GetPassiveIconsText()
+        {
+            List<string> icons = new List<string>();
+            if (HasRadar) icons.Add(RadarLevel >= 2 ? "📡2" : "📡1");
+            if (HasAmbushPassive) icons.Add("🌿");
+            if (IsArtillery) icons.Add("🎯");
+            if (IsVehicle) icons.Add("🛡️");
+            if (IsAircraft) icons.Add("✈️");
+            if (CanAttackAir) icons.Add("AA");
+            return icons.Count > 0 ? string.Join(" ", icons.ToArray()) : "Không có";
+        }
+
         public void SetSquad(List<SandboxUnit> squad)
         {
             _squad = squad;
+        }
+
+        public void EndPlayerTurnUpdate()
+        {
+            if (Morale < 100) Morale = Mathf.Min(100, Morale + 10);
+            if (Fuel > 0) Fuel--;
+            ApplySignalTurn();
         }
 
         public void ApplySignalTurn()
@@ -240,6 +311,10 @@ namespace NIC2.Prototype
             if (IsDead) return;
             RemainingMoves = MoveRange;
             HasAttackedThisTurn = false;
+            // Reset ammo/fuel after supply check at turn start
+            if (Ammo < MaxAmmo) Ammo = MaxAmmo; // fully resupplied at turn start if not maxed
+            if (Fuel < 1) Fuel = 1; // minimum fuel to allow movement
+            Suppression = Mathf.Max(0, Suppression - 2); // partial suppression reset
         }
 
         public void SetSandboxRespawnEnabled(bool enabled)
@@ -247,12 +322,63 @@ namespace NIC2.Prototype
             _allowSandboxRespawn = enabled;
         }
 
+        /// <summary>
+        /// Consume 1 ammo when attacking. Returns true if ammo remains.
+        /// </summary>
+        public bool ConsumeAmmo()
+        {
+            if (Ammo <= 0) return false;
+            Ammo--;
+            return true;
+        }
+
+        /// <summary>
+        /// Consume 1 fuel when moving. Returns true if movement allowed.
+        /// </summary>
+        public bool ConsumeFuel()
+        {
+            if (Fuel <= 0) return false;
+            Fuel--;
+            return true;
+        }
+
+        /// <summary>
+        /// Apply suppression (6 points for infantry/towed). Pinned if suppression >= 6.
+        /// </summary>
+        public void ApplySuppression(int amount = 6)
+        {
+            Suppression += amount;
+            if (Suppression >= 6 && IsEnemy == false) // only player units get pinned
+            {
+                // Pinned: cannot move next turn, will reset at turn start
+            }
+        }
+
+        /// <summary>
+        /// Heal suppression and morale at end of turn (called by controller).
+        /// </summary>
+        public void ResetSuppression()
+        {
+            Suppression = 0;
+        }
+
         public int TakeDamage(int rawDamage)
         {
             if (rawDamage <= 0) return 0;
             if (!IsSignalCommander) SignalPercent = Mathf.Max(0f, SignalPercent - (HasRadar ? 4f : 8f));
-            int reduction = CurrentTile != null ? CurrentTile.DamageReductionPercent : 0;
-            int finalDamage = Mathf.Max(1, Mathf.RoundToInt(rawDamage * (100 - reduction) / 100f));
+
+            // NIC-2 Armor/AP formula: Base − 2×(Armor−AP), minimum 1 damage
+            int armorEffect = Mathf.Max(0, Armor - AP);
+            int reducedDamage = Mathf.Max(1, rawDamage - 2 * armorEffect);
+
+            // Apply terrain damage reduction as additional modifier
+            int tileReduction = CurrentTile != null ? CurrentTile.DamageReductionPercent : 0;
+            if (tileReduction > 0)
+            {
+                reducedDamage = Mathf.RoundToInt(reducedDamage * (100 - tileReduction) / 100f);
+            }
+
+            int finalDamage = Mathf.Max(1, reducedDamage);
             CurrentHp = Mathf.Max(0, CurrentHp - finalDamage);
             if (CurrentHp == 0)
             {
@@ -299,26 +425,22 @@ namespace NIC2.Prototype
                 transform.rotation = Quaternion.LookRotation(dir);
             }
 
-            Vector3 lungePos = startPos + dir.normalized * 0.45f;
-            float t = 0f;
-            while (t < 1f)
+            Vector3 muzzlePos = startPos + Vector3.up * (IsVehicle ? 0.75f : 0.95f) + dir.normalized * 0.45f;
+            Vector3 hitPos = targetPos + Vector3.up * 0.65f;
+            bool impactDone = false;
+            int dealt = 0;
+
+            SandboxEffects.PlayProjectileHit(muzzlePos, hitPos, IsVehicle, () =>
             {
-                t += Time.deltaTime * 8f;
-                transform.position = Vector3.Lerp(startPos, lungePos, t);
+                dealt = target.TakeDamage(damage);
+                impactDone = true;
+            });
+
+            while (!impactDone)
+            {
                 yield return null;
             }
 
-            int dealt = target.TakeDamage(damage);
-
-            t = 0f;
-            while (t < 1f)
-            {
-                t += Time.deltaTime * 8f;
-                transform.position = Vector3.Lerp(lungePos, startPos, t);
-                yield return null;
-            }
-
-            transform.position = startPos;
             IsMoving = false;
             if (onCompleted != null) onCompleted(dealt);
         }
@@ -378,6 +500,13 @@ namespace NIC2.Prototype
                 CurrentTile = nextTile;
                 RemainingMoves = Mathf.Max(0, RemainingMoves - 1);
 
+                // Vehicles must stop when entering a Slope tile (NIC-2 v0.6 rule).
+                if (IsVehicle && nextTile.Terrain == TerrainType.Slope)
+                {
+                    RemainingMoves = 0;
+                    break;
+                }
+
                 if (OnTileEntered != null && OnTileEntered(this))
                 {
                     IsMoving = false;
@@ -400,9 +529,46 @@ namespace NIC2.Prototype
             }
         }
 
+        private bool TryBuildVehicleModel(string resourcePath)
+        {
+            GameObject prefab = Resources.Load<GameObject>(resourcePath);
+            if (prefab == null) return false;
+
+            GameObject instance = Instantiate(prefab, transform, false);
+            instance.name = "VehicleModel";
+
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>();
+            if (renderers.Length > 0)
+            {
+                Bounds bounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++)
+                {
+                    bounds.Encapsulate(renderers[i].bounds);
+                }
+
+                float maxDim = Mathf.Max(0.01f, Mathf.Max(bounds.size.x, bounds.size.z));
+                float scale = 1.45f / maxDim;
+                instance.transform.localScale = Vector3.one * scale;
+                instance.transform.localPosition = new Vector3(-bounds.center.x * scale, -bounds.min.y * scale, -bounds.center.z * scale);
+                _headRenderer = renderers[0];
+            }
+
+            BoxCollider col = gameObject.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, 0.5f, 0f);
+            col.size = new Vector3(1.2f, 1.0f, 1.4f);
+
+            CreateSelectionRing();
+            return true;
+        }
+
         private bool TryBuildCustomNoobModel()
         {
-            GameObject prefab = Resources.Load<GameObject>("Model by owner/Noob slide/Noob_soldier/noob lv 1/noob");
+            return TryBuildResourceModel("Model by owner/Noob slide/Noob_soldier/noob lv 1/noob", 1.55f, true);
+        }
+
+        private bool TryBuildResourceModel(string resourcePath, float desiredSize, bool recolor = false)
+        {
+            GameObject prefab = Resources.Load<GameObject>(resourcePath);
             if (prefab == null) return false;
 
             GameObject instance = Instantiate(prefab, transform, false);
@@ -412,14 +578,14 @@ namespace NIC2.Prototype
             instance.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
 
             Shader std = Shader.Find("Standard");
-            Material noobMat = MakeMat(std, _normalHeadColor);
+            Material noobMat = recolor ? MakeMat(std, _normalHeadColor) : null;
 
             Renderer[] renderers = instance.GetComponentsInChildren<Renderer>();
             if (renderers.Length > 0)
             {
                 for (int i = 0; i < renderers.Length; i++)
                 {
-                    renderers[i].sharedMaterial = noobMat;
+                    if (recolor) renderers[i].sharedMaterial = noobMat;
                 }
 
                 Bounds bounds = renderers[0].bounds;
@@ -429,7 +595,7 @@ namespace NIC2.Prototype
                 }
 
                 float height = Mathf.Max(0.01f, bounds.size.y);
-                float scale = 1.55f / height;
+                float scale = desiredSize / height;
                 instance.transform.localScale = Vector3.one * scale;
                 instance.transform.localPosition = new Vector3(-bounds.center.x * scale, -bounds.min.y * scale, -bounds.center.z * scale);
                 _headRenderer = renderers[0];
@@ -457,6 +623,30 @@ namespace NIC2.Prototype
             Renderer ringRenderer = _selectionRing.GetComponent<Renderer>();
             ringRenderer.sharedMaterial = ringMat;
             ringRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        private void BuildLowPolyAircraftModel()
+        {
+            GameObject root = new GameObject("VisualRoot");
+            root.transform.SetParent(transform, false);
+            _visualRoot = root.transform;
+
+            Shader shader = Shader.Find("Standard");
+            Shader fallback = shader != null ? shader : Shader.Find("Diffuse");
+            Material bodyMat = new Material(fallback);
+            bodyMat.color = IsEnemy ? new Color(0.82f, 0.24f, 0.24f) : new Color(0.24f, 0.56f, 0.88f);
+            Material wingMat = new Material(fallback);
+            wingMat.color = IsEnemy ? new Color(0.45f, 0.16f, 0.16f) : new Color(0.82f, 0.88f, 0.94f);
+            Material cockpitMat = new Material(fallback);
+            cockpitMat.color = new Color(0.18f, 0.86f, 0.96f);
+
+            float alt = 1.65f;
+            CreatePart("Fuselage", new Vector3(0f, alt, 0f), new Vector3(0.26f, 0.22f, 1.05f), bodyMat, true);
+            CreatePart("MainWing", new Vector3(0f, alt, -0.05f), new Vector3(1.25f, 0.06f, 0.34f), wingMat, true);
+            CreatePart("TailWing", new Vector3(0f, alt, -0.45f), new Vector3(0.55f, 0.05f, 0.18f), wingMat, false);
+            CreatePart("TailFin", new Vector3(0f, alt + 0.16f, -0.44f), new Vector3(0.06f, 0.30f, 0.22f), bodyMat, false);
+            GameObject cockpit = CreatePart("Cockpit", new Vector3(0f, alt + 0.14f, 0.18f), new Vector3(0.18f, 0.12f, 0.26f), cockpitMat, false);
+            _headRenderer = cockpit.GetComponent<Renderer>();
         }
 
         private void BuildLowPolyNoobModel()

@@ -14,6 +14,8 @@ namespace NIC2.Prototype
     {
         private SandboxBattlefield _battlefield;
         private SandboxBase _base;
+        private SandboxBase _airbase;
+        private SandboxBase _selectedBase;
         private SandboxBase _enemyBase;
         private bool _captureBaseCampaign;
         private bool _campaignWon;
@@ -23,8 +25,10 @@ namespace NIC2.Prototype
         private SandboxUnit _selectedUnit;
         private SandboxUnit _enemyUnit;
         private SandboxUI _ui;
+        private SandboxCleaner _cleaner;
+        private SandboxPlayerProfileManager _profileManager;
 
-        private int _coins = 0;
+        private int _coins = 600;
         private const int CoinsPerTurn = 110;
         private const int UnitCost = 100;
 
@@ -49,6 +53,8 @@ namespace NIC2.Prototype
 
         private void Start()
         {
+            _cleaner = GetComponent<SandboxCleaner>();
+            if (_cleaner == null) _cleaner = gameObject.AddComponent<SandboxCleaner>();
             SetupCameraAndLight();
             EnsureEventSystem();
             SetupBackgroundMusic();
@@ -60,6 +66,9 @@ namespace NIC2.Prototype
             GameObject baseObj = new GameObject("NoobBase");
             _base = baseObj.AddComponent<SandboxBase>();
             _base.Initialize(_battlefield.GetTile(0, 0));
+            GameObject airbaseObj = new GameObject("NoobAirbase");
+            _airbase = airbaseObj.AddComponent<SandboxBase>();
+            _airbase.Initialize(_battlefield.GetTile(0, 1), false, false, SandboxBaseType.Airbase);
             GameObject enemyBaseObj = new GameObject("EnemyBase");
             _enemyBase = enemyBaseObj.AddComponent<SandboxBase>();
             _enemyBase.Initialize(_battlefield.GetTile(7, 7), true);
@@ -93,15 +102,47 @@ namespace NIC2.Prototype
                 HandleSelectArtillery,
                 HandleProduceUnit,
                 HandleProduceRadar,
-                HandleProduceArtillery
+                HandleProduceArtillery,
+                HandleProduceTank
             );
+            _ui.OnProduceUnitDefinition = def =>
+            {
+                if (def != null) ProducePlayerUnit(def.CreateProfile(), string.IsNullOrEmpty(def.displayName) ? def.name : def.displayName, def.cost);
+            };
+
+            Canvas uiCanvas = uiObj.GetComponentInChildren<Canvas>();
+            if (uiCanvas != null)
+            {
+                SandboxPlayMenuUI playMenu = uiObj.AddComponent<SandboxPlayMenuUI>();
+                playMenu.Initialize(_ui.GetHudTopBarTransform(), uiCanvas.transform, mapAsset =>
+                {
+                    StartCoroutine(LoadSelectedMapRoutine(mapAsset));
+                });
+                playMenu.SetStartMissionHandler(missionName => _ui.StartMissionFromRoom(missionName));
+                _ui.SetPlayMenu(playMenu);
+            }
             GameObject profileObj = new GameObject("PlayerProfileManager");
-            SandboxPlayerProfileManager profileManager = profileObj.AddComponent<SandboxPlayerProfileManager>();
-            _ui.SetProfileManager(profileManager);
+            _profileManager = profileObj.AddComponent<SandboxPlayerProfileManager>();
+            _profileManager.ProfileChanged += HandleProfileChanged;
+            _ui.SetProfileManager(_profileManager);
+            _ui.SetCoins(_coins);
             _ui.SetDeployMissionHandler(DeployMission);
 
             UpdatePlayerVision();
             UpdateCameraTransform();
+        }
+
+        private void HandleProfileChanged()
+        {
+            if (_profileManager == null) return;
+            _coins = Mathf.Max(_coins, _profileManager.Coins);
+            _ui.SetCoins(_coins);
+        }
+
+        private void UpdateCoinBalance()
+        {
+            _ui.SetCoins(_coins);
+            if (_profileManager != null) _profileManager.SetCoins(_coins);
         }
 
         private void Update()
@@ -131,10 +172,12 @@ namespace NIC2.Prototype
                 GameObject lightObj = new GameObject("Directional Light");
                 Light light = lightObj.AddComponent<Light>();
                 light.type = LightType.Directional;
-                light.intensity = 1.05f;
+                light.intensity = 1.15f;
                 light.shadows = LightShadows.None; // Lightweight for low-end Intel HD GPU
                 lightObj.transform.rotation = Quaternion.Euler(50f, -35f, 0f);
             }
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.60f, 0.62f, 0.65f);
         }
 
         private void EnsureEventSystem()
@@ -224,7 +267,7 @@ namespace NIC2.Prototype
                             else TryCaptureEnemyBase();
                             return;
                         }
-                        SelectBase();
+                        SelectBase(hitBase);
                         return;
                     }
 
@@ -308,13 +351,21 @@ namespace NIC2.Prototype
             _enemyBase.Initialize(_battlefield.GetTile(9, 9), true);
 
             for (int i = 0; i < _playerUnits.Count; i++)
+                if (_playerUnits[i] != null) Destroy(_playerUnits[i].gameObject);
+            _playerUnits.Clear();
+            string[] slots = _profileManager != null ? _profileManager.SquadSlots : new[] { "allrounder" };
+            for (int i = 0; i < slots.Length; i++)
             {
-                SandboxUnit unit = _playerUnits[i];
-                if (unit == null) continue;
+                SandboxSoldierProfile profile = GetProfileForSlot(slots[i]);
+                GameObject unitObj = new GameObject("CampaignPlayer_" + i);
+                SandboxUnit unit = unitObj.AddComponent<SandboxUnit>();
+                unit.Initialize(_battlefield.GetTile(1 + (i % 3), 1 + (i / 3)), profile, false);
                 unit.SetSandboxRespawnEnabled(false);
-                unit.PlaceOnTile(_battlefield.GetTile(1 + (i % 2), 1 + (i / 2)));
-                unit.ResetTurn();
+                unit.OnTileEntered = HandlePlayerTileEntered;
+                _playerUnits.Add(unit);
+                unit.SetSquad(_playerUnits);
             }
+            for (int i = 0; i < _playerUnits.Count; i++) _playerUnits[i].SetSquad(_playerUnits);
             _campaignStartPositions = new int[_playerUnits.Count * 2];
             for (int i = 0; i < _playerUnits.Count; i++)
             {
@@ -331,9 +382,16 @@ namespace NIC2.Prototype
             AmbushSandboxMode = false;
             _campaignWon = false;
             _camFocus = new Vector3(6.75f, 0f, 6.75f);
-            SaveCampaignArchive(false);
+            if (_profileManager != null && _profileManager.IsGoogleSignedIn) SaveCampaignArchive(false);
             UpdatePlayerVision();
             UpdateCameraTransform();
+        }
+
+        private SandboxSoldierProfile GetProfileForSlot(string slot)
+        {
+            if (slot == "radar") return SandboxSoldierProfile.Radar;
+            if (slot == "artillery") return SandboxSoldierProfile.Artillery;
+            return SandboxSoldierProfile.AllRounder;
         }
 
         [System.Serializable]
@@ -375,26 +433,72 @@ namespace NIC2.Prototype
                            Mathf.Abs(_selectedUnit.CurrentTile.GridZ - _enemyBase.BaseTile.GridZ);
             if (distance != 0) { _ui.SetBannerMessage("Phải đưa lính vào đúng ô căn cứ đỏ để chiếm."); return; }
             _campaignWon = true;
-            SaveCampaignArchive(true);
+            if (_profileManager != null && _profileManager.IsGoogleSignedIn)
+            {
+                SaveCampaignArchive(true);
+                _profileManager.AddCampaignWin();
+            }
+            if (_ui != null) _ui.PlayTestCutscene();
             StartCoroutine(CleanupCampaignAfterVictory());
+        }
+
+        private IEnumerator LoadSelectedMapRoutine(SandboxMapAsset mapAsset)
+        {
+            if (mapAsset == null) yield break;
+            _ui.HideMainMenuForMap();
+            if (_cleaner != null) _cleaner.ExecuteClean(ref _coins, _ui);
+            yield return null;
+
+            _playerUnits.Clear();
+            _selectedUnit = null;
+            _enemyUnit = null;
+            _base = null;
+            _enemyBase = null;
+            _coins = mapAsset.startingCoins;
+            _ui.SetCoins(_coins);
+
+            GameObject bfObj = new GameObject("Battlefield");
+            _battlefield = bfObj.AddComponent<SandboxBattlefield>();
+            _battlefield.BuildGrid(mapAsset.width, mapAsset.height, mapAsset.tileSize, mapAsset.isCampaignMap);
+
+            GameObject baseObj = new GameObject("NoobBase");
+            _base = baseObj.AddComponent<SandboxBase>();
+            _base.Initialize(_battlefield.GetTile(0, 0));
+
+            GameObject unitObj = new GameObject("AllRounder_1");
+            SandboxUnit firstUnit = unitObj.AddComponent<SandboxUnit>();
+            firstUnit.Initialize(_battlefield.GetTile(1, 1), SandboxSoldierProfile.AllRounder, false);
+            firstUnit.OnTileEntered = HandlePlayerTileEntered;
+            _playerUnits.Add(firstUnit);
+            firstUnit.SetSquad(_playerUnits);
+
+            GameObject enemyObj = new GameObject("GuestTestAI");
+            _enemyUnit = enemyObj.AddComponent<SandboxUnit>();
+            _enemyUnit.Initialize(_battlefield.GetTile(Mathf.Max(2, mapAsset.width - 2), Mathf.Max(2, mapAsset.height - 2)), SandboxSoldierProfile.GuestAi, true);
+            _enemyUnit.SetSquad(new List<SandboxUnit> { _enemyUnit });
+
+            UpdatePlayerVision();
+            _ui.SetBannerMessage(string.Format("Đã tải {0} (Chapter {1} - {2}x{3})",
+                mapAsset.mapName, mapAsset.chapterNumber, mapAsset.width, mapAsset.height));
         }
 
         private IEnumerator CleanupCampaignAfterVictory()
         {
             _ui.SetBannerMessage("Đang dọn chiến trường...");
-            CleanupCampaignObjectsOnce();
-            yield return null;
-            CleanupCampaignObjectsOnce();
+            if (_cleaner != null)
+            {
+                _cleaner.ExecuteClean(ref _coins, _ui);
+            }
             yield return null;
             _playerUnits.Clear();
-            _coins = 0;
-            _ui.SetCoins(_coins);
+            UpdateCoinBalance();
             _selectedUnit = null;
             _enemyUnit = null;
             _base = null;
             _enemyBase = null;
             _battlefield = null;
-            _ui.SetBannerMessage("CHIẾN THẮNG! Căn cứ đã chiếm. Chiến trường đã được dọn sạch.");
+            _ui.SetBannerMessage("CHIẾN THẮNG! Chiến trường và tiền đã được dọn sạch.");
+            _ui.ShowMainMenu();
         }
 
         private void CleanupCampaignObjectsOnce()
@@ -445,15 +549,17 @@ namespace NIC2.Prototype
             _battlefield.HidePathArrow();
         }
 
-        private void SelectBase()
+        private void SelectBase(SandboxBase baseRef = null)
         {
+            _selectedBase = baseRef != null ? baseRef : _base;
             _isUnitSelected = false;
             _isAttackMode = false;
             _isWeaponMenuOpen = false;
             if (_selectedUnit != null) _selectedUnit.SetSelected(false);
             if (_enemyUnit != null) _enemyUnit.SetSelected(false);
             _battlefield.ClearMoveRange();
-            _ui.ShowBasePanel();
+            bool isAirbase = _selectedBase != null && _selectedBase.BaseType == SandboxBaseType.Airbase;
+            _ui.ShowBasePanel(isAirbase);
         }
 
         private void SelectPlayerUnit(SandboxUnit unit)
@@ -498,7 +604,7 @@ namespace NIC2.Prototype
             if (_selectedUnit == null) return;
             _battlefield.ClearMoveRange();
             _reachableMap = _battlefield.ComputeReachableTiles(_selectedUnit.CurrentTile,
-                _selectedUnit.GetEffectiveMoveRange(), GetAllUnits());
+                _selectedUnit.GetEffectiveMoveRange(), GetAllUnits(), _selectedUnit.IsAircraft);
             if (_selectedUnit.CurrentTile != null)
             {
                 _selectedUnit.CurrentTile.SetSelectedAura(true);
@@ -516,6 +622,12 @@ namespace NIC2.Prototype
                 RefreshMoveRange();
                 _ui.SetAttackModeVisual(false, false);
                 _ui.ShowUnit(_selectedUnit);
+                return;
+            }
+
+            if (_selectedUnit.IsVehicle)
+            {
+                EnterAttackMode(_selectedUnit.AttackRange, _selectedUnit.AttackDamage, "Pháo xe tăng (Tank Cannon)");
                 return;
             }
 
@@ -563,6 +675,11 @@ namespace NIC2.Prototype
 
         private void AttackEnemyUnit()
         {
+            if (_selectedUnit != null && _enemyUnit != null && !_selectedUnit.CanAttackTarget(_enemyUnit))
+            {
+                _ui.SetBannerMessage("Đơn vị này không có vũ khí phòng không (AA) nên không thể bắn máy bay!");
+                return;
+            }
             if (_selectedUnit == null || _enemyUnit == null ||
                 !_battlefield.CanAttackTile(_selectedUnit.CurrentTile, _enemyUnit.CurrentTile,
                     _selectedWeaponRange, _selectedWeaponMinimumRange, _selectedUnit, GetAllUnits(), _selectedWeaponNeedsRadar))
@@ -609,25 +726,47 @@ namespace NIC2.Prototype
             ProducePlayerUnit(SandboxSoldierProfile.Artillery, "Lính pháo");
         }
 
-        private void ProducePlayerUnit(SandboxSoldierProfile profile, string unitLabel)
+        private void HandleProduceTank()
         {
-            if (_coins < UnitCost)
+            ProducePlayerUnit(SandboxSoldierProfile.Tank, "Xe tăng (Tank Test)");
+        }
+
+        private void ProducePlayerUnit(SandboxSoldierProfile profile, string unitLabel, int cost = -1)
+        {
+            int actualCost = cost >= 0 ? cost : UnitCost;
+            if (_coins < actualCost)
             {
-                _ui.SetBannerMessage(string.Format("Not enough coins! Need {0} Coin (Current: {1}).", UnitCost, _coins));
+                _ui.SetBannerMessage(string.Format("Not enough coins! Need {0} Coin (Current: {1}).", actualCost, _coins));
                 return;
             }
 
+            bool targetIsAir = profile.IsAircraft;
+            SandboxBase spawnBase = targetIsAir ? _airbase : _base;
+            if (spawnBase == null || spawnBase.BaseTile == null)
+            {
+                _ui.SetBannerMessage(targetIsAir
+                    ? "Cần có Sân bay (Airbase) để triệu hồi máy bay!"
+                    : "Không tìm thấy căn cứ mặt đất!");
+                return;
+            }
+            if (_selectedBase != null && (_selectedBase.BaseType == SandboxBaseType.Airbase) != targetIsAir)
+            {
+                _ui.SetBannerMessage(targetIsAir
+                    ? "Máy bay chỉ có thể triệu hồi tại Sân bay (Airbase)!"
+                    : "Bộ binh và xe chỉ có thể triệu hồi tại căn cứ mặt đất!");
+                return;
+            }
             List<SandboxUnit> occupied = new List<SandboxUnit>(_playerUnits);
             if (_enemyUnit != null) occupied.Add(_enemyUnit);
-            SandboxTile spawnTile = _battlefield.GetAdjacentFreeTile(_base.BaseTile, occupied);
+            SandboxTile spawnTile = _battlefield.GetAdjacentFreeTile(spawnBase.BaseTile, occupied);
             if (spawnTile == null)
             {
                 _ui.SetBannerMessage("No free adjacent tile next to Base!");
                 return;
             }
 
-            _coins -= UnitCost;
-            _ui.SetCoins(_coins);
+            _coins -= actualCost;
+            UpdateCoinBalance();
 
             GameObject unitObj = new GameObject(unitLabel.Replace(' ', '_') + "_" + (_playerUnits.Count + 1));
             SandboxUnit newUnit = unitObj.AddComponent<SandboxUnit>();
@@ -651,12 +790,23 @@ namespace NIC2.Prototype
 
             if (_enemyUnit == null || _enemyUnit.IsDead)
             {
-                FinishEnemyTurn("Địch đã bị tiêu diệt.");
+                if (_ui != null) _ui.PlayTestCutscene();
+            StartCoroutine(CleanupCampaignAfterVictory());
                 return;
             }
 
             SandboxUnit targetPlayer = GetNearestPlayerToEnemy();
             _enemyUnit.ResetTurn();
+            bool isRetreating = false;
+            List<SandboxTile> retreatPath = SandboxEnemyAI.ChoosePath(_battlefield, _enemyUnit, targetPlayer, out isRetreating);
+            if (isRetreating)
+            {
+                _enemyUnit.MoveAlongPath(retreatPath, () =>
+                {
+                    FinishEnemyTurn("Guest AI yếu (<50% HP), đang rút lui! (+110 Coin)");
+                });
+                return;
+            }
             if (AmbushSandboxMode)
             {
                 if (!_ambushTriggeredThisTurn && targetPlayer != null && CanDetect(_enemyUnit, targetPlayer) &&
@@ -749,7 +899,10 @@ namespace NIC2.Prototype
 
         private bool HandlePlayerTileEntered(SandboxUnit unit)
         {
-            UpdatePlayerVision();
+            if (SandboxUI.LiveVisionUpdate)
+            {
+                UpdatePlayerVision();
+            }
             if (!AmbushSandboxMode || _ambushTriggeredThisTurn || unit == null || _enemyUnit == null) return false;
             if (!CanDetect(_enemyUnit, unit)) return false;
 
@@ -780,8 +933,6 @@ namespace NIC2.Prototype
         private void UpdatePlayerVision()
         {
             if (_battlefield == null) return;
-            for (int i = 0; i < _playerUnits.Count; i++)
-                if (_playerUnits[i] != null) _playerUnits[i].SetSquad(_playerUnits);
             _battlefield.HighlightCombinedVision(_playerUnits);
             UpdateEnemyVisibility();
         }
@@ -792,7 +943,7 @@ namespace NIC2.Prototype
             _ambushTriggeredThisTurn = false;
             UpdatePlayerVision();
             _coins += CoinsPerTurn;
-            _ui.SetCoins(_coins);
+            UpdateCoinBalance();
             for (int i = 0; i < _playerUnits.Count; i++)
             {
                 _playerUnits[i].ResetTurn();

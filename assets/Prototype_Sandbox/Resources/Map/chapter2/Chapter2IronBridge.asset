@@ -1,0 +1,268 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2e9389cd720b4d4fb5f526d4b77a074, type: 3}
+  m_Name: Chapter2IronBridge
+  m_EditorClassIdentifier: 
+  campaignId: chapter_2_iron_bridge_v01
+  displayName: "CHAPTER 2 \u2014 IRON BRIDGE ASSAULT"
+  objective: "Chi\u1EBFm Outpost trung l\u1EADp \u1EDF giao l\u1ED9 gi\u1EEFa b\u1EA3n \u0111\u1ED3 \u0111\u1EC3 c\u1EAFt ngu\u1ED3n ti\u1EBFp vi\u1EC7n, ph\xE1 v\u1EE1 tuy\u1EBFn ph\xF2ng th\u1EE7 c\u1EE7a Guest v\xE0 chi\u1EBFm Supply Depot ph\xEDa b\u1EAFc."
+  sourceUrl: 
+  mapWidth: 12
+  mapHeight: 18
+  tileSize: 1.5
+  startingCoins: 240
+  playerBasePosition: {x: 1, y: 1}
+  neutralOutpostPosition: {x: 6, y: 9}
+  enemyDepotPosition: {x: 10, y: 16}
+  hasNeutralOutpost: 1
+  terrain:
+  - x: 2
+    z: 4
+    terrain: 2
+  - x: 3
+    z: 4
+    terrain: 2
+  - x: 4
+    z: 6
+    terrain: 1
+  - x: 5
+    z: 6
+    terrain: 1
+  - x: 8
+    z: 6
+    terrain: 3
+  - x: 9
+    z: 6
+    terrain: 3
+  - x: 1
+    z: 8
+    terrain: 2
+  - x: 2
+    z: 8
+    terrain: 2
+  - x: 3
+    z: 9
+    terrain: 1
+  - x: 9
+    z: 9
+    terrain: 3
+  - x: 4
+    z: 11
+    terrain: 2
+  - x: 5
+    z: 11
+    terrain: 2
+  - x: 7
+    z: 12
+    terrain: 1
+  - x: 8
+    z: 12
+    terrain: 1
+  - x: 3
+    z: 14
+    terrain: 2
+  - x: 6
+    z: 14
+    terrain: 3
+  - x: 7
+    z: 14
+    terrain: 3
+  - x: 9
+    z: 14
+    terrain: 3
+  - x: 8
+    z: 16
+    terrain: 1
+  playerStartingUnits:
+  - unitName: Riflemen
+    x: 2
+    z: 2
+    maxHp: 100
+    morale: 100
+    combatAbilityPercent: 100
+    moveRange: 3
+    attackRange: 2
+    attackDamage: 25
+    visionRange: 5
+    hasAmbushPassive: 0
+    hasRadar: 0
+    isArtillery: 0
+  - unitName: Riflemen
+    x: 3
+    z: 1
+    maxHp: 100
+    morale: 100
+    combatAbilityPercent: 100
+    moveRange: 3
+    attackRange: 2
+    attackDamage: 25
+    visionRange: 5
+    hasAmbushPassive: 1
+    hasRadar: 0
+    isArtillery: 0
+  - unitName: Recon
+    x: 4
+    z: 2
+    maxHp: 85
+    morale: 100
+    combatAbilityPercent: 100
+    moveRange: 4
+    attackRange: 2
+    attackDamage: 18
+    visionRange: 6
+    hasAmbushPassive: 0
+    hasRadar: 1
+    isArtillery: 0
+  - unitName: Light Tank
+    x: 1
+    z: 3
+    maxHp: 140
+    morale: 100
+    combatAbilityPercent: 100
+    moveRange: 3
+    attackRange: 2
+    attackDamage: 34
+    visionRange: 5
+    hasAmbushPassive: 0
+    hasRadar: 0
+    isArtillery: 0
+  - unitName: Mortar Team
+    x: 0
+    z: 2
+    maxHp: 80
+    morale: 100
+    combatAbilityPercent: 100
+    moveRange: 2
+    attackRange: 4
+    attackDamage: 30
+    visionRange: 4
+    hasAmbushPassive: 0
+    hasRadar: 0
+    isArtillery: 1
+  enemyStartingUnits:
+  - unitName: Guest Scout
+    x: 3
+    z: 5
+    maxHp: 75
+    morale: 90
+    combatAbilityPercent: 90
+    moveRange: 4
+    attackRange: 2
+    attackDamage: 16
+    visionRange: 5
+    hasAmbushPassive: 0
+    hasRadar: 1
+    isArtillery: 0
+  - unitName: Guest Riflemen
+    x: 2
+    z: 7
+    maxHp: 100
+    morale: 85
+    combatAbilityPercent: 85
+    moveRange: 3
+    attackRange: 2
+    attackDamage: 22
+    visionRange: 4
+    hasAmbushPassive: 1
+    hasRadar: 0
+    isArtillery: 0
+  - unitName: Guest Scout
+    x: 9
+    z: 7
+    maxHp: 75
+    morale: 90
+    combatAbilityPercent: 90
+    moveRange: 4
+    attackRange: 2
+    attackDamage: 16
+    visionRange: 5
+    hasAmbushPassive: 0
+    hasRadar: 1
+    isArtillery: 0
+  - unitName: Guest Tankette
+    x: 6
+    z: 8
+    maxHp: 120
+    morale: 85
+    combatAbilityPercent: 85
+    moveRange: 2
+    attackRange: 2
+    attackDamage: 24
+    visionRange: 4
+    hasAmbushPassive: 0
+    hasRadar: 1
+    isArtillery: 0
+  - unitName: Guest Riflemen
+    x: 5
+    z: 10
+    maxHp: 100
+    morale: 90
+    combatAbilityPercent: 90
+    moveRange: 3
+    attackRange: 2
+    attackDamage: 24
+    visionRange: 4
+    hasAmbushPassive: 1
+    hasRadar: 0
+    isArtillery: 0
+  - unitName: Guest Halftrack
+    x: 8
+    z: 10
+    maxHp: 130
+    morale: 90
+    combatAbilityPercent: 95
+    moveRange: 3
+    attackRange: 2
+    attackDamage: 26
+    visionRange: 5
+    hasAmbushPassive: 0
+    hasRadar: 1
+    isArtillery: 0
+  - unitName: Guest Heavy Tank
+    x: 7
+    z: 15
+    maxHp: 180
+    morale: 95
+    combatAbilityPercent: 100
+    moveRange: 2
+    attackRange: 2
+    attackDamage: 38
+    visionRange: 4
+    hasAmbushPassive: 0
+    hasRadar: 0
+    isArtillery: 0
+  - unitName: Guest Artillery
+    x: 10
+    z: 14
+    maxHp: 90
+    morale: 90
+    combatAbilityPercent: 95
+    moveRange: 2
+    attackRange: 5
+    attackDamage: 34
+    visionRange: 4
+    hasAmbushPassive: 0
+    hasRadar: 1
+    isArtillery: 1
+  - unitName: Guest Command Tank
+    x: 9
+    z: 16
+    maxHp: 160
+    morale: 100
+    combatAbilityPercent: 110
+    moveRange: 3
+    attackRange: 3
+    attackDamage: 32
+    visionRange: 5
+    hasAmbushPassive: 0
+    hasRadar: 1
+    isArtillery: 0

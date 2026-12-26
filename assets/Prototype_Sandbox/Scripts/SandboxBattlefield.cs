@@ -225,6 +225,18 @@ namespace NIC2.Prototype
             if (center == null || target == null || target.IsBlocked) return false;
             int distance = Mathf.Abs(center.GridX - target.GridX) + Mathf.Abs(center.GridZ - target.GridZ);
             if (distance < Mathf.Max(1, minimumRange) || distance > range) return false;
+
+            if (attacker != null && units != null)
+            {
+                for (int i = 0; i < units.Count; i++)
+                {
+                    SandboxUnit occupant = units[i];
+                    if (occupant == null || occupant.IsDead || occupant.CurrentTile != target || occupant.IsEnemy == attacker.IsEnemy)
+                        continue;
+                    if (!attacker.CanAttackTarget(occupant)) return false;
+                }
+            }
+
             if (!requiresRadarSupport && !HasLineOfSight(center, target, units, attacker)) return false;
             return !requiresRadarSupport || HasRadarCoverage(target, attacker, units);
         }
@@ -237,10 +249,25 @@ namespace NIC2.Prototype
                 SandboxUnit radar = units[i];
                 if (radar == null || !radar.HasActiveRadar || radar.IsEnemy != attacker.IsEnemy || radar.CurrentTile == null)
                     continue;
-                int distance = Mathf.Abs(radar.CurrentTile.GridX - target.GridX) + Mathf.Abs(radar.CurrentTile.GridZ - target.GridZ);
-                if (distance <= radar.VisionRange && HasLineOfSight(radar.CurrentTile, target)) return true;
+                if (IsInRadarRange(radar, target) && HasLineOfSight(radar.CurrentTile, target)) return true;
             }
             return false;
+        }
+
+        private bool IsInRadarRange(SandboxUnit radar, SandboxTile target)
+        {
+            if (radar == null || radar.CurrentTile == null || target == null) return false;
+            int dx = Mathf.Abs(radar.CurrentTile.GridX - target.GridX);
+            int dz = Mathf.Abs(radar.CurrentTile.GridZ - target.GridZ);
+            int manhattan = dx + dz;
+            if (manhattan == 0) return false;
+            if (radar.RadarLevel >= 2)
+            {
+                // Radar 2: extends 1 more tile (range 2) and opens 1 diagonal tile (dx=1, dz=1 -> manhattan=2)
+                return manhattan <= 2;
+            }
+            // Radar 1: adjacent to unit (range 1)
+            return manhattan == 1;
         }
 
         private void CreateAttackPreview()
@@ -666,7 +693,7 @@ namespace NIC2.Prototype
         /// Highlights reachable tiles via BFS and returns parent map for path reconstruction.
         /// </summary>
         public Dictionary<SandboxTile, SandboxTile> ComputeReachableTiles(SandboxTile start, int maxSteps,
-            List<SandboxUnit> occupiedUnits = null)
+            List<SandboxUnit> occupiedUnits = null, bool isAircraft = false)
         {
             ClearMoveRange();
             Dictionary<SandboxTile, SandboxTile> cameFrom = new Dictionary<SandboxTile, SandboxTile>();
@@ -691,7 +718,7 @@ namespace NIC2.Prototype
                 for (int i = 0; i < 4; i++)
                 {
                     SandboxTile next = GetTile(current.GridX + dx[i], current.GridZ + dz[i]);
-                    if (next == null || next.IsBlocked || IsOccupied(next, start, occupiedUnits)) continue;
+                    if (next == null || (!isAircraft && next.IsBlocked) || IsOccupied(next, start, occupiedUnits)) continue;
 
                     int newCost = currentCost + 1;
                     if (!costSoFar.ContainsKey(next) || newCost < costSoFar[next])
