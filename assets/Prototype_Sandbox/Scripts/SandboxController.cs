@@ -337,6 +337,7 @@ namespace NIC2.Prototype
         {
             if (_battlefield != null) Destroy(_battlefield.gameObject);
             if (_base != null) Destroy(_base.gameObject);
+            if (_airbase != null) Destroy(_airbase.gameObject);
             if (_enemyBase != null) Destroy(_enemyBase.gameObject);
 
             GameObject field = new GameObject("CampaignMap_CaptureBase_v02");
@@ -346,6 +347,9 @@ namespace NIC2.Prototype
             GameObject playerBaseObj = new GameObject("PlayerBase_Campaign_v02");
             _base = playerBaseObj.AddComponent<SandboxBase>();
             _base.Initialize(_battlefield.GetTile(0, 0));
+            GameObject airbaseObj = new GameObject("PlayerAirbase_Campaign_v02");
+            _airbase = airbaseObj.AddComponent<SandboxBase>();
+            _airbase.Initialize(_battlefield.GetTile(0, 1), false, false, SandboxBaseType.Airbase);
             GameObject enemyBaseObj = new GameObject("EnemyBase_Campaign_v02");
             _enemyBase = enemyBaseObj.AddComponent<SandboxBase>();
             _enemyBase.Initialize(_battlefield.GetTile(9, 9), true);
@@ -451,8 +455,10 @@ namespace NIC2.Prototype
 
             _playerUnits.Clear();
             _selectedUnit = null;
+            _selectedBase = null;
             _enemyUnit = null;
             _base = null;
+            _airbase = null;
             _enemyBase = null;
             _coins = mapAsset.startingCoins;
             _ui.SetCoins(_coins);
@@ -464,6 +470,9 @@ namespace NIC2.Prototype
             GameObject baseObj = new GameObject("NoobBase");
             _base = baseObj.AddComponent<SandboxBase>();
             _base.Initialize(_battlefield.GetTile(0, 0));
+            GameObject airbaseObj = new GameObject("NoobAirbase");
+            _airbase = airbaseObj.AddComponent<SandboxBase>();
+            _airbase.Initialize(_battlefield.GetTile(0, 1), false, false, SandboxBaseType.Airbase);
 
             GameObject unitObj = new GameObject("AllRounder_1");
             SandboxUnit firstUnit = unitObj.AddComponent<SandboxUnit>();
@@ -741,7 +750,9 @@ namespace NIC2.Prototype
             }
 
             bool targetIsAir = profile.IsAircraft;
-            SandboxBase spawnBase = targetIsAir ? _airbase : _base;
+            SandboxBase spawnBase = targetIsAir
+                ? (_selectedBase != null && _selectedBase.BaseType == SandboxBaseType.Airbase ? _selectedBase : _airbase)
+                : (_selectedBase != null && _selectedBase.BaseType == SandboxBaseType.LandBase ? _selectedBase : _base);
             if (spawnBase == null || spawnBase.BaseTile == null)
             {
                 _ui.SetBannerMessage(targetIsAir
